@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useGameSocket } from '../hooks/useGameSocket';
 import questionLabels from '../data/questionLabels.json';
+import { playSiuuu } from '../utils/soundEffects';
 
 function formatTime(seconds: number): string {
   if (seconds <= 0) return '00:00';
@@ -39,7 +40,7 @@ export const HostPage: React.FC = () => {
   const joinUrl = wifiJoinUrl || new URL('/play', window.location.origin).toString();
   const localOnly = !wifiJoinUrl;
 
-  // Fire confetti when game finishes
+  // Fire confetti and celebration sound when game finishes
   useEffect(() => {
     if (roomState.status === 'finished') {
       confetti({
@@ -47,6 +48,7 @@ export const HostPage: React.FC = () => {
         spread: 90,
         origin: { y: 0.55 },
       });
+      playSiuuu();
     }
   }, [roomState.status]);
 

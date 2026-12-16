@@ -2,6 +2,12 @@
 
 Máy tính chạy cả giao diện, máy chủ Socket.IO và bảng xếp hạng. Điện thoại tham gia qua Wi-Fi nội bộ. Game không cần Render, Vercel hay đường hầm công khai.
 
+## Nhạc nền
+
+`src/components/BackgroundMusic.tsx` được gắn một lần trong `src/App.tsx` cho trang người chơi và chủ phòng. Nhạc tự phát và lặp liên tục qua phòng chờ, các câu hỏi, hộp bí ẩn và kết quả. Game không có nút tắt nhạc. Nếu trình duyệt chặn tự phát, nhạc sẽ phát khi người dùng chạm trang hoặc nhấn phím. Chuyển tab sẽ tạm dừng và quay lại sẽ phát tiếp. Đóng trang sẽ dừng phát.
+
+Để thay bài, đổi tệp `public/audio/background.mp3`, chạy `npm run build` và tải lại trang. Trang hướng dẫn Wi-Fi trên Vercel không phát nhạc.
+
 ## Chơi cùng Wi-Fi trên Windows
 
 1. Kết nối máy tính và điện thoại với cùng một mạng Wi-Fi. Máy tính cần Node.js 22 và Internet để cài thư viện lần đầu.

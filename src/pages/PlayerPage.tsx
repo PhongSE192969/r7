@@ -19,6 +19,7 @@ import { BlindBoxResult, OptionKey } from '../types/game';
 import { PenaltyPitch, preloadKeeper, ShotOutcome } from '../components/PenaltyPitch';
 import { BOX_DELAY_MS, RESULT_MS } from '../keeper/sequence';
 import { BlindBoxModal } from '../components/BlindBoxModal';
+import { playFailLaugh, playSiuuu } from '../utils/soundEffects';
 
 const AVATARS = ['⚽', '🦁', '🐯', '🐉', '🦊', '🐼', '⚡', '🔥', '🚀', '👑', '🌟', '🎯'];
 const JERSEY_COLORS = ['#10b981', '#0ea5e9', '#f59e0b', '#f43f5e', '#8b5cf6', '#ec4899'];
@@ -112,6 +113,7 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
 
   useEffect(() => {
     if (roomState.status === 'lobby') clearFeedback();
+    if (roomState.status === 'finished') playSiuuu();
   }, [roomState.status]);
   useEffect(() => () => {
     currentShot.current = null;
@@ -192,6 +194,7 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
         feedbackTimer.current = window.setTimeout(() => {
           if (isCorrect) {
             setShotOutcome('goal');
+            playSiuuu();
             confetti({
               particleCount: 55,
               spread: 65,
@@ -205,6 +208,7 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
           } else {
             setShotOutcome('saved');
             setShowWrongFeedback(true);
+            playFailLaugh();
           }
         }, Math.max(0, started + RESULT_MS - performance.now()));
       }
@@ -228,6 +232,8 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
               spread: 60,
               origin: { y: 0.6 },
             });
+          } else if (res.result.chosen.id === 'half_total') {
+            playFailLaugh();
           }
         }
       }
