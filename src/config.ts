@@ -12,11 +12,16 @@
 export const DEFAULT_BACKEND_URL =
   (import.meta.env.VITE_BACKEND_URL as string | undefined)?.trim() || '';
 
-export const DEFAULT_VERCEL_URL =
-  (import.meta.env.VITE_VERCEL_URL as string | undefined)?.trim() ||
-  'https://mln131-ruby.vercel.app';
+export const PUBLIC_FRONTEND_URL = 'https://mln131-ruby.vercel.app';
 
 const STORAGE_KEY = 'mln131_backend_url';
+
+function normalizeOrigin(url: string): string {
+  const trimmed = url.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
 
 export function resolveBackendUrl(): string {
   if (typeof window === 'undefined') return DEFAULT_BACKEND_URL;
@@ -24,7 +29,7 @@ export function resolveBackendUrl(): string {
   const params = new URLSearchParams(window.location.search);
   const fromQuery = params.get('server')?.trim();
   if (fromQuery) {
-    const clean = fromQuery.replace(/\/+$/, '');
+    const clean = normalizeOrigin(fromQuery);
     try {
       sessionStorage.setItem(STORAGE_KEY, clean);
     } catch {
@@ -35,13 +40,13 @@ export function resolveBackendUrl(): string {
 
   try {
     const fromSession = sessionStorage.getItem(STORAGE_KEY)?.trim();
-    if (fromSession) return fromSession;
+    if (fromSession) return normalizeOrigin(fromSession);
   } catch {
     // ignore
   }
 
   if (DEFAULT_BACKEND_URL) {
-    return DEFAULT_BACKEND_URL.replace(/\/+$/, '');
+    return normalizeOrigin(DEFAULT_BACKEND_URL);
   }
 
   // Dev mode (Vite on :5173 -> local backend on :3001)
@@ -54,7 +59,7 @@ export function resolveBackendUrl(): string {
 }
 
 export function setCustomBackendUrl(url: string) {
-  const clean = url.trim().replace(/\/+$/, '');
+  const clean = normalizeOrigin(url);
   try {
     if (clean) {
       sessionStorage.setItem(STORAGE_KEY, clean);
@@ -68,14 +73,15 @@ export function setCustomBackendUrl(url: string) {
 
 export function buildPlayerJoinUrl(backendUrl: string): string {
   if (typeof window === 'undefined') return '';
-  const origin = DEFAULT_VERCEL_URL
-    ? DEFAULT_VERCEL_URL.replace(/\/+$/, '')
-    : window.location.origin;
-
-  const playUrl = new URL(`${origin}/play`);
-  // Pass ?server= if backend is on a different origin than frontend (e.g. Vercel + tunnel)
-  if (backendUrl && backendUrl !== origin) {
-    playUrl.searchParams.set('server', backendUrl);
+  const origin = normalizeOrigin(PUBLIC_FRONTEND_URL || window.location.origin);
+  try {
+    const playUrl = new URL(`${origin}/play`);
+    const cleanBackend = normalizeOrigin(backendUrl);
+    if (cleanBackend && cleanBackend !== origin) {
+      playUrl.searchParams.set('server', cleanBackend);
+    }
+    return playUrl.toString();
+  } catch {
+    return `${origin}/play`;
   }
-  return playUrl.toString();
 }
