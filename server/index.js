@@ -11,8 +11,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3001);
 
+const corsOptions = {
+  origin: '*',
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'bypass-tunnel-reminder'],
+};
+
 const app = express();
-app.use(cors({ origin: '*' }));
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json());
 
 // Health check endpoint (useful for Render / Vercel / Tunnel verification)
@@ -34,10 +41,7 @@ if (fs.existsSync(distDir)) {
 
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: {
-    origin: '*',
-    methods: ['GET', 'POST'],
-  },
+  cors: corsOptions,
   transports: ['polling', 'websocket'],
   pingInterval: 10000,
   pingTimeout: 20000,

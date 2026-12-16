@@ -33,6 +33,9 @@ export function useGameSocket(customServerUrl?: string) {
 
     const socket = io(backendUrl, {
       transports: ['polling', 'websocket'],
+      extraHeaders: {
+        'bypass-tunnel-reminder': 'true',
+      },
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
