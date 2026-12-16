@@ -1,48 +1,28 @@
-# ⚽ MLN131 — Chương 7: Vấn Đề Gia Đình & Penalty Quest
+# Family Quest MLN131
 
-Ứng dụng **Thuyết trình tương tác + Minigame Sút Phạt Đền & 5 Hộp Bí Ẩn (18 chức năng)** dành cho ~30+ sinh viên chơi cùng lúc trên điện thoại & laptop.
+Máy tính chạy cả giao diện, máy chủ Socket.IO và bảng xếp hạng. Điện thoại tham gia qua Wi-Fi nội bộ. Game không cần Render, Vercel hay đường hầm công khai.
 
-## ✨ Tính năng nổi bật
-- **Slide thuyết trình Chương 7 MLN131** (12 slide đầy đủ Mục I, II, III.1–III.4, Tổng kết, phím `←/→/Space/F`).
-- **Màn hình Host (`/host`)**:
-  - Mã **QR Code** siêu lớn để cả lớp quét vào phòng chờ.
-  - Chọn thời lượng (3 phút / 5 phút / 7 phút / Tự do) và bấm **Bắt đầu trận đấu**.
-  - **Bảng xếp hạng leo Top thời gian thực** + **Live Ticker** diễn biến Hộp Bí Ẩn + Bục vinh danh Top 3.
-- **Màn hình Người chơi (`/play`)** — Responsive tối ưu cho cả điện thoại & laptop:
-  - Giao diện **Sút Phạt Đền** với sân vận động, thủ môn, hiệu ứng sút thủng lưới (khi đúng) / thủ môn cản phá (khi sai).
-  - Bộ **14 câu hỏi MLN131** (Mục III.1–III.4) random xoay vòng liên tục không trùng liên tiếp.
-  - Trả lời đúng → mở **1 trong 5 Blind Box** gồm **18 hiệu ứng** (x2, x3, x5 câu này, +50/+150/+250/+400, Tổng x1.25/x1.5, Khiên bảo vệ VAR, Giày Vàng 2 câu x2, Cướp 15% Top 1, Đổi điểm ngẫu nhiên, Thẻ Đỏ -50% tổng, Còn 0.75 tổng, -100, -200, Hộp rỗng).
+## Chơi cùng Wi-Fi trên Windows
 
----
+1. Kết nối máy tính và điện thoại với cùng một mạng Wi-Fi. Máy tính cần Node.js 22 và Internet để cài thư viện lần đầu.
+2. Nhấp đúp **START_BACKEND.bat**. Giữ cửa sổ máy chủ mở trong khi chơi.
+3. Trên máy tính, mở [Chủ phòng và bảng xếp hạng](http://127.0.0.1:3001/host). Mã QR chứa địa chỉ Wi-Fi của máy và đường dẫn `/play`.
+4. Người chơi quét mã, nhập tên, chọn biểu tượng và bấm **Vào sân ngay**. Để thử trên máy tính, bấm **Mở tab người chơi**.
+5. Chủ phòng chọn thời lượng rồi bấm **Bắt đầu trận đấu**. Trả lời đúng để ghi bàn và mở một trong năm hộp bí ẩn. Bảng điểm cập nhật trực tiếp.
+6. Nhấn **Ctrl+C** trong cửa sổ chạy game để tắt máy chủ. Kết quả chỉ lưu trong RAM cho đến khi đặt lại phòng hoặc tắt máy chủ.
 
-## 🚀 Cách chạy cực nhanh (2 chế độ)
+Chỉ địa chỉ loopback trên máy chủ mới có quyền điều khiển trận đấu. Khi mở trang chủ phòng từ địa chỉ Wi-Fi, trình duyệt sẽ chuyển sang trang người chơi.
 
-### Cách 1: Bấm 1 file `START_BACKEND.bat` trên laptop (Khuyên dùng khi thuyết trình!)
-1. (Tùy chọn) Mở file `START_BACKEND.bat` bằng Notepad và điền link Vercel của bạn vào dòng:
-   ```bat
-   set VERCEL_URL=https://ten-app-cua-ban.vercel.app
-   ```
-   *(Nếu để trống, backend vẫn tự phục vụ luôn cả Frontend trên link HTTPS công khai!)*
-2. Nhấp đúp **`START_BACKEND.bat`**.
-3. Script tự động:
-   - Chạy Backend nhẹ (`Express + Socket.IO`, chịu tải 30–100+ người chơi dễ dàng).
-   - Tự mở đường hầm **HTTPS miễn phí** (`trycloudflare.com`) để kết nối mượt với Vercel mà không bị lỗi Mixed Content.
-   - Tự mở trình duyệt với link đã gắn sẵn `?server=...` — **mã QR trên màn hình Host sẽ tự động nối 30 điện thoại về đúng Backend**!
+## Nếu điện thoại không vào được
 
-### Cách 2: Hàn chết URL Backend cố định lên Render.com + Vercel (Không cần mở `.bat`)
-1. Deploy repo này lên **Vercel** (Frontend tự build bằng Vite).
-2. Deploy repo này lên **Render.com** (đã có sẵn file `render.yaml`, hoàn toàn miễn phí) → lấy URL ví dụ `https://mln131-penalty-backend.onrender.com`.
-3. Hàn chết URL bằng 1 trong 2 cách:
-   - Trên Vercel → **Settings → Environment Variables** → thêm `VITE_BACKEND_URL=https://mln131-penalty-backend.onrender.com` rồi Redeploy.
-   - Hoặc sửa trực tiếp `DEFAULT_BACKEND_URL` trong `src/config.ts`.
+- Dùng Wi-Fi thường. Mạng khách có thể chặn kết nối giữa các thiết bị. Không dùng 4G/5G để mở liên kết nội bộ.
+- Kiểm tra địa chỉ dưới mã QR. Nếu đổi Wi-Fi hoặc máy tính nhận địa chỉ IP mới, dừng rồi mở lại game để lấy mã mới.
+- Nếu máy tính chưa có địa chỉ Wi-Fi phù hợp, game vẫn chạy cục bộ. Trang chủ phòng sẽ ẩn QR.
+- Nếu Windows chặn kết nối, kiểm tra quyền truy cập mạng riêng của Node.js cho cổng TCP 3001.
 
----
+## Phát triển
 
-## 🛠️ Chạy lập trình nội bộ (Local Dev)
-```bash
-npm install
-npm run dev:all
-```
-- Slide thuyết trình: `http://localhost:5173/`
-- Host & QR Code: `http://localhost:5173/host`
-- Người chơi: `http://localhost:5173/play`
+- Cài thư viện bằng `npm ci`.
+- Dùng `npm run build` sau khi sửa giao diện, sau đó chạy `npm run server` để phục vụ bản build trên cổng 3001.
+- Dùng `npm run dev:all` để chạy Vite trên [máy tính](http://127.0.0.1:5173/) cùng backend cổng 3001. Điện thoại dùng bản build ở cổng 3001.
+- Kiểm tra máy chủ tại [API trạng thái](http://127.0.0.1:3001/api/health).

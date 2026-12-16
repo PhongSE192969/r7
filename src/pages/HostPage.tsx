@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import confetti from 'canvas-confetti';
 import {
-  ArrowLeft,
+  Gamepad2,
   Copy,
   Check,
   Play,
@@ -17,13 +16,11 @@ import {
   Zap,
   Wifi,
   WifiOff,
-  Settings,
   Trash2,
   Clock,
   Sparkles,
 } from 'lucide-react';
 import { useGameSocket } from '../hooks/useGameSocket';
-import { buildPlayerJoinUrl, setCustomBackendUrl } from '../config';
 
 function formatTime(seconds: number): string {
   if (seconds <= 0) return '00:00';
@@ -33,20 +30,13 @@ function formatTime(seconds: number): string {
 }
 
 export const HostPage: React.FC = () => {
-  const navigate = useNavigate();
-  const { socket, backendUrl, setBackendUrl, connected, connectionError, roomState } =
+  const { socket, connected, connectionError, roomState, wifiJoinUrl } =
     useGameSocket();
 
   const [copied, setCopied] = useState(false);
   const [selectedDuration, setSelectedDuration] = useState(300);
-  const [showSettings, setShowSettings] = useState(false);
-  const [serverInput, setServerInput] = useState(backendUrl);
-
-  const joinUrl = useMemo(() => buildPlayerJoinUrl(backendUrl), [backendUrl]);
-
-  useEffect(() => {
-    setServerInput(backendUrl);
-  }, [backendUrl]);
+  const joinUrl = wifiJoinUrl || new URL('/play', window.location.origin).toString();
+  const localOnly = !wifiJoinUrl;
 
   // Fire confetti when game finishes
   useEffect(() => {
@@ -89,13 +79,6 @@ export const HostPage: React.FC = () => {
     socket?.emit('host:kickPlayer', { playerId });
   };
 
-  const handleSaveServer = (e: React.FormEvent) => {
-    e.preventDefault();
-    setCustomBackendUrl(serverInput);
-    setBackendUrl(serverInput.trim().replace(/\/+$/, ''));
-    setShowSettings(false);
-  };
-
   const top3 = roomState.players.slice(0, 3);
   const onlineCount = roomState.players.filter((p) => p.connected).length;
 
@@ -103,14 +86,16 @@ export const HostPage: React.FC = () => {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       {/* Top Host Header */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-slate-950/85 backdrop-blur-md px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate(`/${window.location.search}`)}
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            href="/play"
+            target="_blank"
+            rel="noopener"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs sm:text-sm font-semibold transition"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Về Slide</span>
-          </button>
+            <Gamepad2 className="w-4 h-4" />
+            <span>Mở tab người chơi</span>
+          </a>
 
           <div>
             <h1 className="text-base sm:text-lg font-black tracking-tight flex items-center gap-2">
@@ -123,7 +108,7 @@ export const HostPage: React.FC = () => {
                 }`}
               >
                 {connected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
-                {connected ? 'Đã nối Backend' : 'Mất kết nối'}
+                {connected ? 'Đã kết nối' : 'Mất kết nối'}
               </span>
             </h1>
           </div>
@@ -171,49 +156,14 @@ export const HostPage: React.FC = () => {
             </>
           ) : null}
 
-          <button
-            onClick={() => setShowSettings((v) => !v)}
-            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 transition"
-            title="Cấu hình URL Backend"
-          >
-            <Settings className="w-4 h-4 text-slate-300" />
-          </button>
         </div>
       </header>
 
       {/* Backend connection error banner */}
       {!connected && (
         <div className="bg-rose-500/15 border-b border-rose-500/30 px-4 py-2.5 text-center text-xs sm:text-sm text-rose-200">
-          ⚠️ Chưa kết nối được Backend (<code className="font-mono">{backendUrl}</code>). Hãy mở
-          file <b>START_BACKEND.bat</b> hoặc bấm icon bánh răng góc phải để nhập URL Backend!{' '}
+          Đang kết nối lại máy chủ. Hãy kiểm tra cửa sổ START_BACKEND.bat.{' '}
           {connectionError && <span className="opacity-75">({connectionError})</span>}
-        </div>
-      )}
-
-      {/* Backend URL Settings Panel */}
-      {showSettings && (
-        <div className="bg-slate-900 border-b border-white/10 px-4 sm:px-6 py-4">
-          <form
-            onSubmit={handleSaveServer}
-            className="max-w-3xl mx-auto flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center"
-          >
-            <label className="text-xs font-bold text-slate-300 uppercase whitespace-nowrap">
-              Backend URL:
-            </label>
-            <input
-              type="text"
-              value={serverInput}
-              onChange={(e) => setServerInput(e.target.value)}
-              placeholder="https://xxxx.trycloudflare.com hoặc https://mln131-backend.onrender.com"
-              className="flex-1 px-3 py-2 rounded-lg bg-slate-950 border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-400"
-            />
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm"
-            >
-              Lưu & Kết nối
-            </button>
-          </form>
         </div>
       )}
 
@@ -225,23 +175,22 @@ export const HostPage: React.FC = () => {
           {/* Left: Big QR Code Card */}
           <div className="lg:col-span-5 rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-slate-900 to-slate-950 p-6 sm:p-8 flex flex-col items-center text-center shadow-2xl shadow-emerald-950/40">
             <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-              Quét mã để tham gia sân cỏ
+              Phòng chờ
             </span>
             <h2 className="mt-3 text-2xl sm:text-3xl font-black text-white">
-              Mở Camera & Quét QR 📱
+              {localOnly ? 'Chơi trên máy này' : 'Quét mã để vào sân'}
             </h2>
             <p className="mt-1 text-sm text-slate-400">
-              Hỗ trợ điện thoại & laptop • Tối ưu cho 30+ người chơi cùng lúc
+              {localOnly
+                ? 'Mở tab người chơi, nhập tên rồi quay lại đây để bắt đầu trận đấu.'
+                : 'Kết nối điện thoại cùng Wi-Fi với máy chủ rồi quét mã.'}
             </p>
 
-            <div className="mt-5 p-4 rounded-2xl bg-white shadow-xl">
-              <QRCodeSVG
-                value={joinUrl || 'https://example.com/play'}
-                size={230}
-                level="M"
-                includeMargin={false}
-              />
-            </div>
+            {!localOnly && (
+              <div className="mt-5 p-4 rounded-2xl bg-white shadow-xl">
+                <QRCodeSVG value={joinUrl} size={230} level="M" marginSize={4} className="max-w-full h-auto" />
+              </div>
+            )}
 
             <div className="mt-5 w-full flex items-center gap-2 bg-slate-900/90 border border-white/10 rounded-xl px-3 py-2">
               <p className="flex-1 text-xs font-mono text-sky-300 truncate text-left">{joinUrl}</p>
@@ -310,7 +259,7 @@ export const HostPage: React.FC = () => {
                   Phòng chờ cầu thủ ({roomState.players.length})
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-                  Người chơi quét QR và nhập tên sẽ lập tức xuất hiện bên dưới
+                  Cầu thủ sẽ xuất hiện bên dưới sau khi vào sân.
                 </p>
               </div>
               {roomState.players.length > 0 && (
@@ -328,8 +277,9 @@ export const HostPage: React.FC = () => {
                 <div className="text-5xl mb-3 animate-float">⚽</div>
                 <p className="text-lg font-bold text-slate-200">Đang chờ cầu thủ vào sân...</p>
                 <p className="text-sm mt-1 max-w-sm">
-                  Hãy chiếu mã QR bên trái lên màn hình lớn để cả lớp cùng quét và nhập tên tham
-                  gia!
+                  {localOnly
+                    ? 'Kết nối máy tính với Wi-Fi rồi khởi động lại game để tạo mã QR.'
+                    : 'Mời người chơi quét mã QR hoặc gửi liên kết vào sân.'}
                 </p>
               </div>
             ) : (
@@ -406,7 +356,7 @@ export const HostPage: React.FC = () => {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-black flex items-center gap-2">
                   <Trophy className="w-5 h-5 text-amber-400" />
-                  BẢNG XẾP HẠNG LEO TOP TRỰC TIẾP
+                  BẢNG XẾP HẠNG TRỰC TIẾP
                 </h2>
                 {roomState.status === 'paused' && (
                   <span className="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">
@@ -534,17 +484,14 @@ export const HostPage: React.FC = () => {
             </div>
 
             {/* Compact Late-Join QR */}
-            <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-3.5 flex items-center gap-3.5">
-              <div className="p-2 rounded-xl bg-white shrink-0">
-                <QRCodeSVG value={joinUrl || 'https://example.com/play'} size={76} />
+            {!localOnly && (
+              <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-3.5 flex items-center gap-3.5">
+                <div className="p-2 rounded-xl bg-white shrink-0">
+                  <QRCodeSVG value={joinUrl} size={76} marginSize={4} />
+                </div>
+                <p className="text-xs font-bold text-emerald-400">Quét mã để tham gia trận đấu.</p>
               </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-emerald-400 uppercase">Vào muộn vẫn chơi được!</p>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Quét mã QR này để vào sân ngay lập tức.
-                </p>
-              </div>
-            </div>
+            )}
           </div>
         </main>
       )}

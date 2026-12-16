@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { resolveBackendUrl } from '../config';
 import { RoomStatePayload } from '../types/game';
 
 const INITIAL_STATE: RoomStatePayload = {
@@ -13,29 +12,18 @@ const INITIAL_STATE: RoomStatePayload = {
   events: [],
 };
 
-export function useGameSocket(customServerUrl?: string) {
-  const [backendUrl, setBackendUrl] = useState<string>(
-    () => customServerUrl || resolveBackendUrl()
-  );
+const backendUrl = import.meta.env.DEV ? 'http://127.0.0.1:3001' : window.location.origin;
+
+export function useGameSocket() {
+  const [wifiJoinUrl, setWifiJoinUrl] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [roomState, setRoomState] = useState<RoomStatePayload>(INITIAL_STATE);
   const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
-    if (customServerUrl && customServerUrl !== backendUrl) {
-      setBackendUrl(customServerUrl);
-    }
-  }, [customServerUrl, backendUrl]);
-
-  useEffect(() => {
-    if (!backendUrl) return;
-
     const socket = io(backendUrl, {
       transports: ['polling', 'websocket'],
-      extraHeaders: {
-        'bypass-tunnel-reminder': 'true',
-      },
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
@@ -43,6 +31,9 @@ export function useGameSocket(customServerUrl?: string) {
     });
 
     socketRef.current = socket;
+    socket.on('host:info', ({ joinUrl }: { joinUrl: string | null }) => {
+      setWifiJoinUrl(joinUrl);
+    });
 
     let disconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -75,12 +66,12 @@ export function useGameSocket(customServerUrl?: string) {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [backendUrl]);
+  }, []);
 
   return {
     socket: socketRef.current,
     backendUrl,
-    setBackendUrl,
+    wifiJoinUrl,
     connected,
     connectionError,
     roomState,

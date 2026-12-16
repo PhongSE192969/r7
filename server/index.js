@@ -3,30 +3,32 @@ import http from 'http';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import cors from 'cors';
 import { Server } from 'socket.io';
+import { createNetwork, findWifi } from './wifi.js';
 import { generateFiveBlindBoxes, applyBlindBoxEffect } from './blindBoxes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3001);
 
-const corsOptions = {
-  origin: '*',
-  methods: ['GET', 'POST', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'bypass-tunnel-reminder'],
-};
+const wifi = findWifi();
+const network = createNetwork(wifi, PORT);
 
 const app = express();
-app.use(cors(corsOptions));
-app.options('*', cors(corsOptions));
-app.use(express.json());
+app.use((req, res, next) => {
+  if (!network.allows(req)) return res.sendStatus(403);
+  next();
+});
+app.get('/host', (req, res, next) => {
+  if (!network.isHost(req)) return res.redirect('/play');
+  next();
+});
 
-// Health check endpoint (useful for Render / Vercel / Tunnel verification)
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'mln131-penalty-backend',
+    joinUrl: network.joinUrl,
     players: players.size,
     status: gameState.status,
     remainingSeconds: gameState.remainingSeconds,
@@ -41,10 +43,16 @@ if (fs.existsSync(distDir)) {
 
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: corsOptions,
+  cors: { origin: ['http://localhost:5173', 'http://127.0.0.1:5173'] },
   transports: ['polling', 'websocket'],
   pingInterval: 15000,
   pingTimeout: 45000,
+});
+// Engine.IO handles its own HTTP and WebSocket requests before Express.
+io.engine.use((req, _res, next) => {
+  // The initial polling socket may already be closed when Socket.IO connects.
+  req.localHostAccess = network.isHost(req);
+  next(network.allows(req) ? undefined : new Error('Outside the game network'));
 });
 
 // ========================
@@ -147,6 +155,12 @@ function startTimer() {
 // SOCKET.IO EVENTS
 // ========================
 io.on('connection', (socket) => {
+  const isHost = socket.request.localHostAccess === true;
+  if (isHost) socket.emit('host:info', { joinUrl: network.joinUrl });
+  socket.use(([event], next) => {
+    if (typeof event !== 'string' || (!isHost && event.startsWith('host:'))) return;
+    next();
+  });
   // Send immediate snapshot on connect
   socket.emit('room:state', {
     status: gameState.status,
@@ -315,9 +329,9 @@ io.on('connection', (socket) => {
       return;
     }
 
-    const id = playerId || socketToPlayer.get(socket.id);
+    const id = socketToPlayer.get(socket.id);
     const player = id ? players.get(id) : null;
-    if (!player) {
+    if (!player || player.socketId !== socket.id) {
       callback?.({ ok: false, error: 'Không tìm thấy người chơi.' });
       return;
     }
@@ -376,11 +390,11 @@ io.on('connection', (socket) => {
 
   // Player picks 1 of the 5 Blind Boxes (index 0..4)
   socket.on('player:pickBlindBox', ({ playerId, boxIndex }, callback) => {
-    const id = playerId || socketToPlayer.get(socket.id);
+    const id = socketToPlayer.get(socket.id);
     const player = id ? players.get(id) : null;
     const pending = id ? pendingBlindBoxes.get(id) : null;
 
-    if (!player || !pending) {
+    if (!player || player.socketId !== socket.id || !pending) {
       callback?.({ ok: false, error: 'Không có hộp bí ẩn nào đang chờ mở.' });
       return;
     }
@@ -456,10 +470,16 @@ if (fs.existsSync(distDir)) {
   });
 }
 
-server.listen(PORT, '0.0.0.0', () => {
+server.on('error', (err) => {
+  console.error(err.code === 'EADDRINUSE' ? `Cổng ${PORT} đang được sử dụng. Hãy kiểm tra cửa sổ game đang chạy.` : err);
+  process.exitCode = 1;
+  io.close();
+});
+server.listen(PORT, wifi ? '0.0.0.0' : '127.0.0.1', () => {
   console.log(`\n==================================================`);
   console.log(`⚽ MLN131 Penalty Backend đang chạy tại cổng ${PORT}`);
-  console.log(`   Local:  http://localhost:${PORT}`);
-  console.log(`   Health: http://localhost:${PORT}/api/health`);
+  console.log(`   Chủ phòng  http://127.0.0.1:${PORT}/host`);
+  console.log(network.joinUrl ? `   Điện thoại  ${network.joinUrl}` : '   Chưa có Wi-Fi. Chỉ chơi được trên máy này.');
+  process.send?.('ready');
   console.log(`==================================================\n`);
 });

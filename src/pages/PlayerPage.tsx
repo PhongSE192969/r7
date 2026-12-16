@@ -37,8 +37,19 @@ function formatTime(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export const PlayerPage: React.FC = () => {
+export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink }) => {
   const { socket, connected, backendUrl, roomState } = useGameSocket();
+  const hostLink = showHostLink && (
+    <a
+      href="/host"
+      target="_blank"
+      rel="noopener"
+      className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-slate-800 py-3 text-sm font-bold text-slate-100 hover:bg-slate-700"
+    >
+      <Trophy className="h-4 w-4 text-amber-300" />
+      Chủ phòng &amp; bảng xếp hạng
+    </a>
+  );
 
   // Player identity persisted in sessionStorage so refresh/retries NEVER duplicate!
   const [playerId, setPlayerId] = useState<string>(() => {
@@ -338,6 +349,7 @@ export const PlayerPage: React.FC = () => {
               {joining ? 'ĐANG VÀO PHÒNG CHỜ...' : 'VÀO SÂN NGAY ⚽'}
             </button>
           </form>
+          {hostLink}
 
           {!connected && (
             <p className="mt-4 text-[11px] text-center text-slate-500 font-mono truncate">
@@ -368,8 +380,12 @@ export const PlayerPage: React.FC = () => {
             </p>
             <h2 className="mt-1 text-2xl font-black text-white">{name}</h2>
             <p className="mt-2 text-sm text-slate-300">
-              Hãy nhìn lên màn hình chính và chờ Host bấm <b>Bắt đầu trận đấu</b> nhé!
+              {showHostLink
+                ? 'Nếu bạn là chủ phòng, mở tab chủ phòng rồi bấm '
+                : 'Chờ chủ phòng bấm '}
+              <b>Bắt đầu trận đấu</b>.
             </p>
+            {hostLink}
           </div>
           <div className="rounded-2xl bg-slate-950/70 border border-white/10 p-4 text-xs text-slate-300 space-y-1.5 text-left">
             <p className="font-bold text-amber-300">💡 Mẹo leo Top nhanh:</p>
@@ -432,6 +448,7 @@ export const PlayerPage: React.FC = () => {
             ))}
           </div>
           <p className="text-xs text-slate-400">Chờ Host mở trận mới để chơi tiếp nhé!</p>
+          {hostLink}
         </div>
       </div>
     );
