@@ -4,10 +4,11 @@ import { HostPage } from './pages/HostPage';
 import { PlayerPage } from './pages/PlayerPage';
 import { WifiPage } from './pages/WifiPage';
 import { BackgroundMusic } from './components/BackgroundMusic';
+import { isSupabaseEnabled } from './lib/supabase';
 
 export const App: React.FC = () => {
-  // The HTTPS deployment only launches the game. Socket.IO lives on the laptop.
-  if (window.location.protocol === 'https:' || window.location.hostname.endsWith('.vercel.app')) {
+  // When Supabase is not configured, the Vercel deployment only launches the local Wi-Fi guide.
+  if (!isSupabaseEnabled && window.location.hostname.endsWith('.vercel.app')) {
     return <WifiPage />;
   }
   const local = ['127.0.0.1', 'localhost'].includes(window.location.hostname);
@@ -16,7 +17,7 @@ export const App: React.FC = () => {
       <BackgroundMusic />
       <Routes>
         <Route path="/" element={<PlayerPage showHostLink={local} />} />
-        <Route path="/host" element={local ? <HostPage /> : <Navigate to="/play" replace />} />
+        <Route path="/host" element={local || isSupabaseEnabled ? <HostPage /> : <Navigate to="/play" replace />} />
         <Route path="/play" element={<PlayerPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

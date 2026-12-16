@@ -14,24 +14,44 @@ export function findWifi(interfaces = networkInterfaces()) {
   return null;
 }
 
+function isLoopback(addr) {
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
+function sameOrigin(req) {
+  if (!req.headers.origin) return true;
+  try {
+    return new URL(req.headers.origin).host === req.headers.host;
+  } catch {
+    return false;
+  }
+}
+
 export function createNetwork(wifi, port) {
   const subnet = new BlockList();
   if (wifi) subnet.addSubnet(wifi.address, Number(wifi.cidr.split('/')[1]), 'ipv4');
   const localHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
   const localOrigins = new Set([...localHosts, '127.0.0.1:5173', 'localhost:5173'].map(h => 'http://' + h));
   const wifiHost = wifi ? `${wifi.address}:${port}` : null;
-  const isHost = (req) => req.socket.remoteAddress === '127.0.0.1' &&
-    req.socket.localAddress === '127.0.0.1' && localHosts.has(req.headers.host) &&
-    (!req.headers.origin || localOrigins.has(req.headers.origin));
+  const publicBase = process.env.PUBLIC_URL ? process.env.PUBLIC_URL.replace(/\/+$/, '') : null;
+  const isHost = (req) => isLoopback(req.socket.remoteAddress) &&
+    isLoopback(req.socket.localAddress) && localHosts.has(req.headers.host) &&
+    (!req.headers.origin || localOrigins.has(req.headers.origin)) &&
+    !req.headers['x-forwarded-for'] && !req.headers['x-forwarded-host'] && !req.headers['cf-connecting-ip'];
 
   return {
-    joinUrl: wifiHost ? `http://${wifiHost}/play` : null,
+    joinUrl: publicBase ? `${publicBase}/play` : (wifiHost ? `http://${wifiHost}/play` : null),
     isHost,
     allows(req) {
-      return isHost(req) || Boolean(wifiHost &&
+      if (isHost(req)) return true;
+      if (wifiHost &&
         req.socket.localAddress === wifi.address && subnet.check(req.socket.remoteAddress, 'ipv4') &&
         req.headers.host === wifiHost &&
-        (!req.headers.origin || req.headers.origin === 'http://' + wifiHost));
+        (!req.headers.origin || req.headers.origin === 'http://' + wifiHost)) {
+        return true;
+      }
+      // Allow reverse-proxy / tunnel connections forwarded through loopback (e.g. cloudflared, ngrok).
+      return isLoopback(req.socket.remoteAddress) && Boolean(req.headers.host) && sameOrigin(req);
     },
   };
 }

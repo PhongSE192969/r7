@@ -23,6 +23,12 @@ import {
 import { useGameSocket } from '../hooks/useGameSocket';
 import questionLabels from '../data/questionLabels.json';
 import { playSiuuu } from '../utils/soundEffects';
+import {
+  getStoredHostPin,
+  isSupabaseEnabled,
+  setStoredHostPin,
+  verifyHostPin,
+} from '../lib/supabase';
 
 function formatTime(seconds: number): string {
   if (seconds <= 0) return '00:00';
@@ -37,8 +43,27 @@ export const HostPage: React.FC = () => {
 
   const [copied, setCopied] = useState(false);
   const [selectedDuration, setSelectedDuration] = useState(300);
+  const [hostUnlocked, setHostUnlocked] = useState(() => !isSupabaseEnabled || Boolean(getStoredHostPin()));
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [verifyingPin, setVerifyingPin] = useState(false);
   const joinUrl = wifiJoinUrl || new URL('/play', window.location.origin).toString();
   const localOnly = !wifiJoinUrl;
+
+  const handleUnlockHost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (verifyingPin) return;
+    setVerifyingPin(true);
+    setPinError(null);
+    const ok = await verifyHostPin(pinInput.trim());
+    setVerifyingPin(false);
+    if (ok) {
+      setStoredHostPin(pinInput.trim());
+      setHostUnlocked(true);
+    } else {
+      setPinError('Mã PIN chủ phòng không đúng.');
+    }
+  };
 
   // Fire confetti and celebration sound when game finishes
   useEffect(() => {
@@ -84,6 +109,43 @@ export const HostPage: React.FC = () => {
 
   const top3 = roomState.players.slice(0, 3);
   const onlineCount = roomState.players.filter((p) => p.connected).length;
+
+  if (!hostUnlocked) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+        <form
+          onSubmit={handleUnlockHost}
+          className="w-full max-w-sm rounded-3xl border border-emerald-500/30 bg-slate-900 p-6 space-y-4 shadow-2xl"
+        >
+          <div className="flex items-center gap-3">
+            <div className="h-11 w-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+              <Gamepad2 className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-lg font-extrabold text-white">Mở khóa Chủ phòng</h1>
+              <p className="text-xs text-slate-400">Nhập mã PIN để điều khiển trận đấu</p>
+            </div>
+          </div>
+          <input
+            type="password"
+            value={pinInput}
+            onChange={(e) => setPinInput(e.target.value)}
+            placeholder="Nhập mã PIN (mặc định: 123456)"
+            autoFocus
+            className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+          />
+          {pinError && <p className="text-xs text-rose-400 font-semibold">{pinError}</p>}
+          <button
+            type="submit"
+            disabled={verifyingPin || !pinInput.trim()}
+            className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-black transition"
+          >
+            {verifyingPin ? 'Đang kiểm tra...' : 'Vào bảng điều khiển'}
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
