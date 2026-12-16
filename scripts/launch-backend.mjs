@@ -52,6 +52,20 @@ async function ensureCloudflared() {
   return CLOUDFLARED_BIN;
 }
 
+async function waitForTunnelReady(publicUrl, maxAttempts = 20) {
+  const healthUrl = `${publicUrl}/api/health`;
+  for (let i = 1; i <= maxAttempts; i++) {
+    try {
+      const res = await fetch(healthUrl, { signal: AbortSignal.timeout(4000) });
+      if (res.ok) return true;
+    } catch {
+      // Wait for Cloudflare DNS + edge routing to become ready
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  return false;
+}
+
 async function main() {
   console.log('==========================================================');
   console.log('   ⚽ MLN131 FAMILY QUEST — 1-CLICK BACKEND LAUNCHER');
@@ -69,18 +83,22 @@ async function main() {
     process.exit(code || 0);
   });
 
-  // 2. Start Cloudflare Quick Tunnel to expose HTTPS public URL for Vercel & 30+ phones
+  // 2. Start Cloudflare Quick Tunnel (IPv4 127.0.0.1 + HTTP/2 for VN/campus Wi-Fi compatibility)
   try {
     const bin = await ensureCloudflared();
     console.log('🌐 Đang mở đường hầm HTTPS công khai (cho 30+ điện thoại & Vercel)...');
 
-    const tunnel = spawn(bin, ['tunnel', '--url', `http://localhost:${PORT}`], {
-      cwd: ROOT,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const tunnel = spawn(
+      bin,
+      ['tunnel', '--protocol', 'http2', '--url', `http://127.0.0.1:${PORT}`],
+      {
+        cwd: ROOT,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }
+    );
 
     let opened = false;
-    const handleOutput = (chunk) => {
+    const handleOutput = async (chunk) => {
       const text = chunk.toString();
       const match = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
       if (match && !opened) {
@@ -90,15 +108,24 @@ async function main() {
           ? `${VERCEL_URL}/?server=${encodeURIComponent(publicBackendUrl)}`
           : publicBackendUrl;
 
+        console.log(`\n⏳ Đã lấy được link tunnel: ${publicBackendUrl}`);
+        console.log('⏳ Đang chờ Cloudflare kích hoạt DNS (vài giây)...');
+
+        const ready = await waitForTunnelReady(publicBackendUrl);
+
         console.log('\n==========================================================');
-        console.log('🚀 BACKEND ĐÃ ONLINE! GIỮ CỬA SỔ NÀY MỞ TRONG KHI CHƠI');
+        console.log(
+          ready
+            ? '🚀 BACKEND ĐÃ SẴN SÀNG 100%! GIỮ CỬA SỔ NÀY MỞ TRONG KHI CHƠI'
+            : '⚠️ Tunnel đang khởi động chậm — nếu web chưa nối hãy F5 sau 5 giây!'
+        );
         console.log('----------------------------------------------------------');
         console.log(`📡 Backend HTTPS URL : ${publicBackendUrl}`);
         console.log(`🖥️  Link trình chiếu  : ${targetUrl}`);
         console.log('==========================================================\n');
         console.log('👉 Đang tự động mở trình duyệt... (Quét QR là cả lớp vào chơi ngay!)\n');
 
-        setTimeout(() => openBrowser(targetUrl), 1200);
+        openBrowser(targetUrl);
       }
     };
 

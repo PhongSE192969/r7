@@ -32,11 +32,11 @@ export function useGameSocket(customServerUrl?: string) {
     if (!backendUrl) return;
 
     const socket = io(backendUrl, {
-      transports: ['websocket', 'polling'],
+      transports: ['polling', 'websocket'],
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
-      timeout: 8000,
+      timeout: 12000,
     });
 
     socketRef.current = socket;
