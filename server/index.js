@@ -43,8 +43,8 @@ const server = http.createServer(app);
 const io = new Server(server, {
   cors: corsOptions,
   transports: ['polling', 'websocket'],
-  pingInterval: 10000,
-  pingTimeout: 20000,
+  pingInterval: 15000,
+  pingTimeout: 45000,
 });
 
 // ========================
@@ -263,10 +263,11 @@ io.on('connection', (socket) => {
       return;
     }
 
+    const existingBySocket = socketToPlayer.get(socket.id);
     const id =
       playerId && typeof playerId === 'string'
         ? playerId
-        : `p_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        : existingBySocket || `p_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
     let player = players.get(id);
     if (player) {

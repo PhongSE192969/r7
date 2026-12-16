@@ -40,12 +40,16 @@ function formatTime(seconds: number): string {
 export const PlayerPage: React.FC = () => {
   const { socket, connected, backendUrl, roomState } = useGameSocket();
 
-  // Player identity persisted in sessionStorage so refresh keeps their score!
+  // Player identity persisted in sessionStorage so refresh/retries NEVER duplicate!
   const [playerId, setPlayerId] = useState<string>(() => {
     try {
-      return sessionStorage.getItem('mln131_player_id') || '';
+      const existing = sessionStorage.getItem('mln131_player_id');
+      if (existing) return existing;
+      const fresh = `p_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      sessionStorage.setItem('mln131_player_id', fresh);
+      return fresh;
     } catch {
-      return '';
+      return `p_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     }
   });
   const [name, setName] = useState<string>(() => {
@@ -58,6 +62,7 @@ export const PlayerPage: React.FC = () => {
   const [avatar, setAvatar] = useState<string>(AVATARS[0]);
   const [jerseyColor, setJerseyColor] = useState<string>(JERSEY_COLORS[0]);
   const [joined, setJoined] = useState(false);
+  const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
 
   // Shuffled looping bag of 14 MLN131 questions
@@ -119,8 +124,17 @@ export const PlayerPage: React.FC = () => {
     setPickingBox(false);
   }, [currentQuestion.id]);
 
+  // If server roomState already contains our playerId while joining, enter waiting screen immediately!
+  useEffect(() => {
+    if (joining && !joined && roomState.players.some((p) => p.id === playerId)) {
+      setJoined(true);
+      setJoining(false);
+    }
+  }, [joining, joined, roomState.players, playerId]);
+
   const handleJoin = (e: React.FormEvent) => {
     e.preventDefault();
+    if (joining) return;
     const clean = name.trim();
     if (!clean) {
       setJoinError('Vui lòng nhập tên của bạn!');
@@ -131,19 +145,22 @@ export const PlayerPage: React.FC = () => {
       return;
     }
     setJoinError(null);
+    setJoining(true);
+    try {
+      sessionStorage.setItem('mln131_player_id', playerId);
+      sessionStorage.setItem('mln131_player_name', clean);
+    } catch {
+      // ignore
+    }
+
     socket.emit(
       'player:join',
-      { playerId: playerId || undefined, name: clean, avatar, jerseyColor },
+      { playerId, name: clean, avatar, jerseyColor },
       (res: { ok: boolean; playerId?: string; error?: string }) => {
-        if (res?.ok && res.playerId) {
-          setPlayerId(res.playerId);
+        setJoining(false);
+        if (res?.ok) {
+          if (res.playerId) setPlayerId(res.playerId);
           setJoined(true);
-          try {
-            sessionStorage.setItem('mln131_player_id', res.playerId);
-            sessionStorage.setItem('mln131_player_name', clean);
-          } catch {
-            // ignore
-          }
         } else {
           setJoinError(res?.error || 'Không thể tham gia phòng.');
         }
@@ -315,10 +332,10 @@ export const PlayerPage: React.FC = () => {
 
             <button
               type="submit"
-              disabled={!connected}
+              disabled={!connected || joining}
               className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-sky-500 hover:brightness-110 active:scale-[0.99] disabled:opacity-40 text-slate-950 font-black text-base shadow-xl shadow-emerald-500/20 transition"
             >
-              VÀO SÂN NGAY ⚽
+              {joining ? 'ĐANG VÀO PHÒNG CHỜ...' : 'VÀO SÂN NGAY ⚽'}
             </button>
           </form>
 
