@@ -8,7 +8,7 @@ Máy tính chạy cả giao diện, máy chủ Socket.IO và bảng xếp hạng
 2. Nhấp đúp **START_BACKEND.bat**. Giữ cửa sổ máy chủ mở trong khi chơi.
 3. Trên máy tính, mở [Chủ phòng và bảng xếp hạng](http://127.0.0.1:3001/host). Mã QR chứa địa chỉ Wi-Fi của máy và đường dẫn `/play`.
 4. Người chơi quét mã, nhập tên, chọn biểu tượng và bấm **Vào sân ngay**. Để thử trên máy tính, bấm **Mở tab người chơi**.
-5. Chủ phòng chọn thời lượng rồi bấm **Bắt đầu trận đấu**. Trả lời đúng để ghi bàn và mở một trong năm hộp bí ẩn. Bảng điểm cập nhật trực tiếp.
+5. Chủ phòng bấm **Bắt đầu trận đấu**. Mặc định mỗi người trả lời 20 câu khác nhau, từ **Câu I** đến **Câu XX**, theo thứ tự ngẫu nhiên. Trả lời đúng để ghi bàn và mở một trong năm hộp bí ẩn. Khi mọi người đang kết nối làm xong và mở hết hộp cuối, trận đấu tự kết thúc. Đồng hồ mặc định là 5 phút. Chủ phòng có thể chọn 3 phút, 7 phút hoặc không giới hạn thời gian để mọi người làm đủ 20 câu.
 6. Nhấn **Ctrl+C** trong cửa sổ chạy game để tắt máy chủ. Kết quả chỉ lưu trong RAM cho đến khi đặt lại phòng hoặc tắt máy chủ.
 
 Chỉ địa chỉ loopback trên máy chủ mới có quyền điều khiển trận đấu. Khi mở trang chủ phòng từ địa chỉ Wi-Fi, trình duyệt sẽ chuyển sang trang người chơi.

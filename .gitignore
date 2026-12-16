@@ -5,3 +5,6 @@ dist/
 cloudflared.exe
 *.log
 *.tsbuildinfo
+.keeper-tools/
+.keeper-check/
+__pycache__/

@@ -1,9 +1,8 @@
-import { QuizQuestion } from '../types/game';
+import type { QuizQuestion } from '../types/game';
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
     id: 1,
-    map: 'Map 1 – Thành phố chuyển mình',
     section: 'Mục III.1: Sự biến đổi của gia đình Việt Nam',
     question:
       'Xu hướng biến đổi phổ biến về quy mô gia đình Việt Nam trong thời kỳ quá độ lên chủ nghĩa xã hội là gì?',
@@ -18,7 +17,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 2,
-    map: 'Map 1 – Thành phố chuyển mình',
     section: 'Mục III.1: Sự biến đổi của gia đình Việt Nam',
     question:
       'Những yếu tố nào tác động đến sự biến đổi của gia đình Việt Nam hiện nay?',
@@ -33,7 +31,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 3,
-    map: 'Map 1 – Thành phố chuyển mình',
     section: 'Mục III.1: Sự biến đổi của gia đình Việt Nam',
     question:
       'Một hạn chế có thể phát sinh khi quy mô gia đình ngày càng thu nhỏ là gì?',
@@ -48,7 +45,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 4,
-    map: 'Map 2 – Phòng thí nghiệm sự sống',
     section: 'Mục III.2: Biến đổi trong thực hiện các chức năng của gia đình',
     question:
       'Chức năng tái sản xuất ra con người của gia đình hiện đại có sự biến đổi như thế nào?',
@@ -63,7 +59,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 5,
-    map: 'Map 2 – Phòng thí nghiệm sự sống',
     section: 'Mục III.2: Biến đổi trong thực hiện các chức năng của gia đình',
     question:
       'Một gia đình chuyển từ trồng rau để tự tiêu dùng sang sản xuất rau để bán trên thị trường. Điều này thể hiện sự biến đổi nào?',
@@ -78,7 +73,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 6,
-    map: 'Map 2 – Phòng thí nghiệm sự sống',
     section: 'Mục III.2: Biến đổi trong thực hiện các chức năng của gia đình',
     question:
       'Trong gia đình hiện đại, nội dung giáo dục con cái có xu hướng thay đổi như thế nào?',
@@ -93,7 +87,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 7,
-    map: 'Map 2 – Phòng thí nghiệm sự sống',
     section: 'Mục III.2: Biến đổi trong thực hiện các chức năng của gia đình',
     question:
       'Các thành viên trong gia đình thường xuyên chia sẻ, động viên và chăm sóc nhau khi gặp khó khăn. Đây là biểu hiện của chức năng nào?',
@@ -108,7 +101,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 8,
-    map: 'Map 3 – Khu phố kết nối',
     section: 'Mục III.3: Biến đổi trong các mối quan hệ gia đình',
     question:
       'Vợ và chồng cùng lao động, chia sẻ việc nhà và thống nhất các quyết định quan trọng. Điều này thể hiện xu hướng nào?',
@@ -123,7 +115,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 9,
-    map: 'Map 3 – Khu phố kết nối',
     section: 'Mục III.3: Biến đổi trong các mối quan hệ gia đình',
     question:
       'Ngoài mô hình người chồng làm chủ gia đình, gia đình Việt Nam hiện nay còn có những mô hình nào?',
@@ -138,7 +129,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 10,
-    map: 'Map 3 – Khu phố kết nối',
     section: 'Mục III.3: Biến đổi trong các mối quan hệ gia đình',
     question:
       'Một trong những thách thức đối với các mối quan hệ gia đình trong xã hội hiện đại là gì?',
@@ -153,7 +143,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 11,
-    map: 'Map 4 – Thành phố tương lai',
     section: 'Mục III.4: Phương hướng cơ bản xây dựng và phát triển gia đình Việt Nam',
     question:
       'Để nâng cao nhận thức của xã hội về xây dựng và phát triển gia đình Việt Nam, cần thực hiện phương hướng nào?',
@@ -168,7 +157,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 12,
-    map: 'Map 4 – Thành phố tương lai',
     section: 'Mục III.4: Phương hướng cơ bản xây dựng và phát triển gia đình Việt Nam',
     question:
       'Nhà nước hỗ trợ các hộ gia đình khó khăn vay vốn, phát triển sản xuất và nâng cao thu nhập. Hoạt động này thuộc phương hướng nào?',
@@ -183,7 +171,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 13,
-    map: 'Map 4 – Thành phố tương lai',
     section: 'Mục III.4: Phương hướng cơ bản xây dựng và phát triển gia đình Việt Nam',
     question:
       'Trong quá trình xây dựng gia đình Việt Nam hiện đại, cần ứng xử như thế nào với các giá trị truyền thống?',
@@ -198,7 +185,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 14,
-    map: 'Map 4 – Thành phố tương lai',
     section: 'Mục III.4: Phương hướng cơ bản xây dựng và phát triển gia đình Việt Nam',
     question: 'Mô hình gia đình văn hóa hướng đến những giá trị cơ bản nào?',
     options: {
@@ -209,5 +195,77 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     answer: 'A',
     explanation:
       'Đây là những giá trị cốt lõi mà mô hình gia đình văn hóa Việt Nam hướng tới.',
+  },
+  {
+    id: 15,
+    section: 'Mục III.1: Sự biến đổi của gia đình Việt Nam',
+    question: 'Gia đình nào sau đây có cấu trúc gia đình hạt nhân?',
+    options: {
+      A: 'Ông bà sống cùng vợ chồng con gái và hai cháu.',
+      B: 'Hai anh em đã lập gia đình cùng sống với cha mẹ.',
+      C: 'Hai vợ chồng sống cùng con gái của họ.',
+    },
+    answer: 'C',
+    explanation: 'Gia đình hạt nhân trong ví dụ này chỉ gồm hai thế hệ là cha mẹ và con cái.',
+  },
+  {
+    id: 16,
+    section: 'Mục III.1: Sự biến đổi của gia đình Việt Nam',
+    question: 'Sau khi ra ở riêng, đôi vợ chồng trẻ vẫn thường xuyên thăm và chăm sóc cha mẹ. Trường hợp này cho thấy điều gì?',
+    options: {
+      A: 'Nơi ở thay đổi nhưng các thế hệ vẫn có thể gắn bó.',
+      B: 'Đôi vợ chồng vẫn thuộc một hộ gia đình nhiều thế hệ.',
+      C: 'Sống riêng làm chấm dứt trách nhiệm giữa các thế hệ.',
+    },
+    answer: 'A',
+    explanation: 'Việc tách hộ làm thay đổi cách tổ chức đời sống. Các thế hệ vẫn có thể chăm sóc và hỗ trợ nhau.',
+  },
+  {
+    id: 17,
+    section: 'Mục III.2: Biến đổi trong thực hiện các chức năng của gia đình',
+    question: 'Cả nhà cùng lập ngân sách tháng, ưu tiên tiền học và dành một khoản dự phòng. Việc này thể hiện rõ nhất chức năng nào?',
+    options: {
+      A: 'Nuôi dưỡng và giáo dục.',
+      B: 'Kinh tế và tổ chức tiêu dùng.',
+      C: 'Duy trì tình cảm giữa các thành viên.',
+    },
+    answer: 'B',
+    explanation: 'Phân bổ thu nhập cho các nhu cầu trước mắt và lâu dài là một phần của việc tổ chức tiêu dùng trong gia đình.',
+  },
+  {
+    id: 18,
+    section: 'Mục III.3: Biến đổi trong các mối quan hệ gia đình',
+    question: 'Khi con chọn ngành học khác với mong muốn của cha mẹ, cách xử lý nào thể hiện quan hệ dân chủ giữa hai thế hệ?',
+    options: {
+      A: 'Cha mẹ quyết định thay vì có nhiều kinh nghiệm hơn.',
+      B: 'Để họ hàng bỏ phiếu chọn ngành cho con.',
+      C: 'Cùng tìm hiểu sở trường, trao đổi về cơ hội nghề nghiệp và tôn trọng lựa chọn của con.',
+    },
+    answer: 'C',
+    explanation: 'Đối thoại giúp cha mẹ chia sẻ kinh nghiệm và giúp con tự chịu trách nhiệm về lựa chọn của mình.',
+  },
+  {
+    id: 19,
+    section: 'Mục III.3: Biến đổi trong các mối quan hệ gia đình',
+    question: 'Ông dạy cháu làm món ăn truyền thống, cháu hướng dẫn ông gọi video. Điểm nổi bật trong quan hệ ông cháu ở đây là gì?',
+    options: {
+      A: 'Các thế hệ cùng học hỏi và hỗ trợ lẫn nhau.',
+      B: 'Việc truyền kinh nghiệm chỉ diễn ra từ người lớn tuổi đến người trẻ.',
+      C: 'Công nghệ dần thay thế vai trò giáo dục của ông bà.',
+    },
+    answer: 'A',
+    explanation: 'Ông và cháu đều đóng góp kiến thức, kỹ năng của mình. Sự trao đổi hai chiều giúp thu hẹp khoảng cách thế hệ.',
+  },
+  {
+    id: 20,
+    section: 'Mục III.4: Phương hướng cơ bản xây dựng và phát triển gia đình Việt Nam',
+    question: 'Cách làm nào giúp phong trào xây dựng gia đình văn hóa đi vào thực chất?',
+    options: {
+      A: 'Ưu tiên số lượng hộ đăng ký danh hiệu mỗi năm.',
+      B: 'Tổ chức sinh hoạt về ứng xử trong gia đình và đánh giá những thay đổi trong đời sống hằng ngày.',
+      C: 'Chỉ xét mức thu nhập của từng hộ khi bình chọn.',
+    },
+    answer: 'B',
+    explanation: 'Hoạt động cụ thể và kết quả trong đời sống gia đình giúp việc bình xét phản ánh đúng chất lượng phong trào.',
   },
 ];

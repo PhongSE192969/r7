@@ -3,6 +3,7 @@ import { Sparkles, Gift, ArrowRight } from 'lucide-react';
 import { BlindBoxRarity, BlindBoxResult } from '../types/game';
 
 interface BlindBoxModalProps {
+  lastQuestion: boolean;
   baseAward: number;
   usedDoubleBuff: boolean;
   result: BlindBoxResult | null;
@@ -21,6 +22,7 @@ const RARITY_CARD: Record<BlindBoxRarity, string> = {
 };
 
 export const BlindBoxModal: React.FC<BlindBoxModalProps> = ({
+  lastQuestion,
   baseAward,
   usedDoubleBuff,
   result,
@@ -126,7 +128,7 @@ export const BlindBoxModal: React.FC<BlindBoxModalProps> = ({
               onClick={onContinue}
               className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-sky-500 hover:brightness-110 active:scale-[0.99] text-slate-950 font-black text-base sm:text-lg flex items-center justify-center gap-2 transition shadow-lg"
             >
-              <span>SÚT CÂU TIẾP THEO</span>
+              <span>{lastQuestion ? 'XEM KẾT QUẢ' : 'SÚT CÂU TIẾP THEO'}</span>
               <ArrowRight className="w-5 h-5" />
             </button>
           </div>

@@ -21,6 +21,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useGameSocket } from '../hooks/useGameSocket';
+import questionLabels from '../data/questionLabels.json';
 
 function formatTime(seconds: number): string {
   if (seconds <= 0) return '00:00';
@@ -128,7 +129,7 @@ export const HostPage: React.FC = () => {
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-300 text-sm font-black">
                 <Clock className="w-4 h-4" />
                 {roomState.durationSeconds === 0
-                  ? 'Không giới hạn'
+                  ? `${questionLabels.length} câu`
                   : formatTime(roomState.remainingSeconds)}
               </div>
 
@@ -215,7 +216,7 @@ export const HostPage: React.FC = () => {
               <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase">
                 <span>Thời lượng trận đấu</span>
                 <span className="text-emerald-400">
-                  {selectedDuration === 0 ? 'Không giới hạn' : `${selectedDuration / 60} phút`}
+                  {selectedDuration === 0 ? 'Không giới hạn thời gian' : `${selectedDuration / 60} phút`}
                 </span>
               </div>
               <div className="grid grid-cols-4 gap-2">
@@ -223,7 +224,7 @@ export const HostPage: React.FC = () => {
                   { label: '3 phút', val: 180 },
                   { label: '5 phút', val: 300 },
                   { label: '7 phút', val: 420 },
-                  { label: 'Tự do', val: 0 },
+                  { label: `${questionLabels.length} câu`, val: 0 },
                 ].map((opt) => (
                   <button
                     key={opt.val}
@@ -421,7 +422,7 @@ export const HostPage: React.FC = () => {
                           )}
                         </div>
                         <p className="text-xs text-slate-400 truncate">
-                          {p.goals}/{p.shots} bàn thắng
+                          {p.shots}/{questionLabels.length} câu • {p.goals} bàn thắng
                           {p.lastEvent ? ` • ${p.lastEvent}` : ''}
                         </p>
                       </div>
@@ -502,7 +503,7 @@ export const HostPage: React.FC = () => {
       {roomState.status === 'finished' && (
         <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 flex flex-col items-center">
           <span className="px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase tracking-widest">
-            Hết giờ! Kết quả chung cuộc
+            Kết quả chung cuộc
           </span>
           <h2 className="mt-3 text-3xl sm:text-5xl font-black text-center bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300 bg-clip-text text-transparent">
             🏆 VINH DANH NHÀ VÔ ĐỊCH 🏆

@@ -1,0 +1,74 @@
+.penalty-stage {
+  position:relative; isolation:isolate; overflow:hidden; width:100%; aspect-ratio:16/9;
+  container-type:inline-size; border-radius:16px; user-select:none;
+  background:linear-gradient(#07182e,#154567 42%,#061226 59%);
+  box-shadow:0 0 0 1px #719ab957,0 8px 22px #0004;
+}
+.pitch-stands {
+  position:absolute; inset:20% -3% 40%;
+  background:
+    radial-gradient(ellipse at top,#25679044,transparent 75%),
+    repeating-linear-gradient(0deg,#16294000 0 27%,#040e22 28% 36%,#5584a9 37% 38%),
+    radial-gradient(#a4dbf390 .14cqw,transparent .28cqw) 0 0 / 1.7cqw 1.6cqw,
+    radial-gradient(#eeb96999 .12cqw,transparent .23cqw) 0 0 / 2.7cqw 1.2cqw,
+    radial-gradient(#67b6ca90 .14cqw,transparent .32cqw) 0 0 / 1.14cqw 1.38cqw,#0f2440;
+  border-top: .38cqw solid #608caa;
+  border-bottom:1.4cqw solid #1167ad;
+  box-shadow:inset 0 0 0 .16cqw #88cfe9, 0 -.4cqw 1.4cqw #0a1a2a;
+}
+.pitch-light {
+  position:absolute; top:5.5%; left:4%; width:13%; height:6%; transform:rotate(-10deg);
+  background:radial-gradient(ellipse,#fff 26%,#e2fbff 41%,#c4eeff70 60%,transparent 72%) 0 0/12.5% 50%;
+  filter:drop-shadow(0 0 .5cqw #fff);
+  box-shadow:0 .4cqw 5cqw 1.8cqw #c4eeff94;
+}
+.pitch-light-right { left:auto; right:4%; transform:rotate(10deg) }
+.pitch-grass {
+  position:absolute; inset:59% 0 0;
+  background:radial-gradient(ellipse at 50% 10%, #36b36777,transparent 76%),
+    linear-gradient(0deg,#092e2980,transparent 60%),
+    repeating-conic-gradient(from -67deg at 50% -110%,#136541 0deg 8deg,#177549 8deg 16deg);
+}
+.pitch-net {
+  position:absolute; left:9.78%; top:18.33%; width:80.44%; bottom:34%; border-radius:.58cqw .58cqw 0 0;
+  background:
+    linear-gradient(#e3f6ff30 .1cqw,transparent .12cqw) center/1.85cqw 1.85cqw,
+    linear-gradient(90deg,#e3f6ff30 .1cqw,transparent .12cqw) center/1.85cqw 1.85cqw,
+    linear-gradient(#041624ba,#09202ca3);
+  box-shadow:0 -.34cqw 0 .37cqw #f6fdff, 0 -.14cqw 0 .55cqw #a1bfcd, inset 0 .75cqw 2cqw #0007;
+  transform-origin:50% 100%;
+}
+.penalty-stage[data-outcome="goal"] .pitch-net {animation:net-hit .44s ease-out}
+@keyframes net-hit {30%{transform:scale(.975,.94)}60%{transform:scale(1.007,1.019)}}
+.pitch-target {
+  position:absolute; transform:translate(-50%,-50%); touch-action:manipulation;
+}
+.pitch-target span {
+  display:grid; place-items:center; width:100%; height:100%; border-radius:.75rem;
+  font-size:1.125rem; font-weight:900; color:white; background:rgb(12 29 54 / .85);
+  border:2px solid rgb(56 189 248 / .75); transition:all .15s;
+}
+@media (min-width:640px) { .pitch-target span {font-size:1.5rem} }
+.pitch-target:hover:not(:disabled) span,.pitch-target:focus-visible span {
+  background:rgb(14 165 233 / .35); transform:scale(1.05)
+}
+.pitch-target:active:not(:disabled) span {transform:scale(.95)}
+.pitch-target[data-chosen="true"] span {background:rgb(14 165 233 / .60); border-color:#bae6fd}
+.penalty-stage[data-outcome="goal"] [data-chosen="true"] span {
+  background:rgb(16 185 129 / .85); border-color:#a7f3d0; color:#020617; transform:scale(1.05);
+  box-shadow:0 10px 15px -3px #34d39980;
+}
+.penalty-stage[data-outcome="saved"] [data-chosen="true"] span {
+  background:rgb(244 63 94 / .85); border-color:#fecdd3;
+}
+.pitch-verdict {
+  position:absolute; left:50%; bottom:20%; transform:translateX(-50%); padding:.72cqw 2.8cqw;
+  white-space:nowrap; border-radius:1cqw; color:white; background:#a61d47ee; border:.2cqw solid #ff7199;
+  font-size:clamp(11px,2.45cqw,21px); font-weight:900; font-style:italic; letter-spacing:.07em;
+  box-shadow:0 .6cqw 1.4cqw #05122970; pointer-events:none;animation:show-result .24s ease-out;
+}
+.penalty-stage[data-outcome="goal"] .pitch-verdict { background:#00684c;border-color:#5effb9 }
+@keyframes show-result { from {opacity:0; bottom:16%} }
+.pitch-ball,.pitch-fallback {position:absolute; pointer-events:none}
+.pitch-ball { transition:all ease-out; font-size:5cqw; line-height:1 }
+.pitch-fallback {top:48%; left:50%;transform:translateX(-50%);padding:.45em .8em; background:#07172ce0;border-radius:1em; font-size:clamp(10px,2cqw,14px);white-space:nowrap}

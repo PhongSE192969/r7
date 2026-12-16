@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
   Flame,
@@ -14,21 +14,16 @@ import {
 } from 'lucide-react';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { QUIZ_QUESTIONS } from '../data/questions';
-import { BlindBoxResult, OptionKey, QuizQuestion } from '../types/game';
-import { PenaltyPitch, ShotOutcome } from '../components/PenaltyPitch';
+import questionLabels from '../data/questionLabels.json';
+import { BlindBoxResult, OptionKey } from '../types/game';
+import { PenaltyPitch, preloadKeeper, ShotOutcome } from '../components/PenaltyPitch';
+import { BOX_DELAY_MS, RESULT_MS } from '../keeper/sequence';
 import { BlindBoxModal } from '../components/BlindBoxModal';
 
 const AVATARS = ['⚽', '🦁', '🐯', '🐉', '🦊', '🐼', '⚡', '🔥', '🚀', '👑', '🌟', '🎯'];
 const JERSEY_COLORS = ['#10b981', '#0ea5e9', '#f59e0b', '#f43f5e', '#8b5cf6', '#ec4899'];
 
-function shuffleArray<T>(arr: T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
+const total = questionLabels.length;
 
 function formatTime(seconds: number): string {
   if (seconds <= 0) return '00:00';
@@ -39,6 +34,7 @@ function formatTime(seconds: number): string {
 
 export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink }) => {
   const { socket, connected, backendUrl, roomState } = useGameSocket();
+  useEffect(preloadKeeper, []);
   const hostLink = showHostLink && (
     <a
       href="/host"
@@ -76,14 +72,10 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
 
-  // Shuffled looping bag of 14 MLN131 questions
-  const bagRef = useRef<QuizQuestion[]>([]);
-  const [currentQuestion, setCurrentQuestion] = useState<QuizQuestion>(() => {
-    const initial = shuffleArray(QUIZ_QUESTIONS);
-    bagRef.current = initial.slice(1);
-    return initial[0];
-  });
-  const [questionCount, setQuestionCount] = useState(1);
+  // Keep the answered question on screen while the server advances the player.
+  const [attempt, setAttempt] = useState<{ index: number; number: number; correct: boolean; started: number } | null>(null);
+  const currentShot = useRef<number | null>(null);
+  const feedbackTimer = useRef<number | undefined>(undefined);
 
   // Shot & Blind Box state
   const [selectedOption, setSelectedOption] = useState<OptionKey | null>(null);
@@ -96,44 +88,35 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
   const [pickingBox, setPickingBox] = useState(false);
   const [blindBoxResult, setBlindBoxResult] = useState<BlindBoxResult | null>(null);
 
-  // Auto-rejoin if socket reconnects and player already joined
-  useEffect(() => {
-    if (connected && joined && name && socket) {
-      socket.emit('player:join', { playerId, name, avatar, jerseyColor });
-    }
-  }, [connected, joined, name, playerId, avatar, jerseyColor, socket]);
-
-  // Reset shot state when host restarts a match
-  useEffect(() => {
-    if (roomState.status === 'lobby') {
-      setBlindBoxOpen(false);
-      setBlindBoxResult(null);
-      setSelectedOption(null);
-      setShotOutcome('idle');
-      setShowWrongFeedback(false);
-      setQuestionCount(1);
-    }
-  }, [roomState.status]);
-
-  const nextRandomQuestion = useCallback(() => {
-    if (bagRef.current.length === 0) {
-      const fresh = shuffleArray(QUIZ_QUESTIONS);
-      // Avoid repeating the exact same question back-to-back
-      if (fresh.length > 1 && fresh[0].id === currentQuestion.id) {
-        [fresh[0], fresh[1]] = [fresh[1], fresh[0]];
-      }
-      bagRef.current = fresh;
-    }
-    const next = bagRef.current.shift()!;
-    setCurrentQuestion(next);
-    setQuestionCount((c) => c + 1);
+  function clearFeedback() {
+    window.clearTimeout(feedbackTimer.current);
+    currentShot.current = null;
+    setAttempt(null);
     setSelectedOption(null);
     setShotOutcome('idle');
     setShowWrongFeedback(false);
     setBlindBoxOpen(false);
     setBlindBoxResult(null);
     setPickingBox(false);
-  }, [currentQuestion.id]);
+  }
+
+  useEffect(() => {
+    if (!joined || !socket) return;
+    const rejoin = () => {
+      clearFeedback();
+      socket.emit('player:join', { playerId, name, avatar, jerseyColor });
+    };
+    socket.on('connect', rejoin);
+    return () => { socket.off('connect', rejoin); };
+  }, [joined, socket, playerId, name, avatar, jerseyColor]);
+
+  useEffect(() => {
+    if (roomState.status === 'lobby') clearFeedback();
+  }, [roomState.status]);
+  useEffect(() => () => {
+    currentShot.current = null;
+    window.clearTimeout(feedbackTimer.current);
+  }, []);
 
   // If server roomState already contains our playerId while joining, enter waiting screen immediately!
   useEffect(() => {
@@ -180,24 +163,33 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
   };
 
   const handleShoot = (option: OptionKey) => {
-    if (shotOutcome !== 'idle' || blindBoxOpen || roomState.status !== 'playing' || !socket) {
+    if (currentShot.current !== null || shotOutcome !== 'idle' || blindBoxOpen || roomState.status !== 'playing' ||
+        !socket?.connected || myPlayer?.pendingAward || myPlayer?.questionIndex == null) {
       return;
     }
 
     const isCorrect = option === currentQuestion.answer;
+    const started = performance.now();
+    currentShot.current = started;
+    setAttempt({ index: myPlayer.questionIndex, number: myPlayer.shots + 1, correct: isCorrect, started });
     setSelectedOption(option);
     setShotOutcome('shooting');
 
     socket.emit(
       'player:answer',
-      { playerId, correct: isCorrect },
+      { questionIndex: myPlayer.questionIndex, correct: isCorrect },
       (res: {
         ok: boolean;
         correct?: boolean;
         baseAward?: number;
         usedDoubleBuff?: boolean;
       }) => {
-        setTimeout(() => {
+        if (currentShot.current !== started) return;
+        if (!res?.ok) {
+          clearFeedback();
+          return;
+        }
+        feedbackTimer.current = window.setTimeout(() => {
           if (isCorrect) {
             setShotOutcome('goal');
             confetti({
@@ -207,20 +199,20 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
             });
             setBlindBoxBaseAward(res?.baseAward || 100);
             setBlindBoxDoubleBuff(Boolean(res?.usedDoubleBuff));
-            setTimeout(() => {
+            feedbackTimer.current = window.setTimeout(() => {
               setBlindBoxOpen(true);
-            }, 900);
+            }, BOX_DELAY_MS);
           } else {
             setShotOutcome('saved');
             setShowWrongFeedback(true);
           }
-        }, 280);
+        }, Math.max(0, started + RESULT_MS - performance.now()));
       }
     );
   };
 
   const handlePickBlindBox = (boxIndex: number) => {
-    if (pickingBox || blindBoxResult || !socket) return;
+    if (pickingBox || blindBoxResult || !socket?.connected) return;
     setPickingBox(true);
 
     socket.emit(
@@ -248,6 +240,11 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
   );
   const myPlayer = myRankIndex >= 0 ? roomState.players[myRankIndex] : null;
   const myRank = myRankIndex >= 0 ? myRankIndex + 1 : null;
+  const completed = (myPlayer?.shots ?? 0) >= total && !myPlayer?.pendingAward;
+  const finalScore = roomState.status === 'finished';
+  const lastQuestion = (attempt?.number ?? myPlayer?.shots) === total;
+  // Preserve the last explanation or opened box, but never offer an expired box.
+  const reviewingLast = lastQuestion && (blindBoxResult || (attempt && (!finalScore || !attempt.correct)));
 
   // ========================
   // 1. JOIN SCREEN
@@ -391,7 +388,7 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
             <p className="font-bold text-amber-300">💡 Mẹo leo Top nhanh:</p>
             <p>• Trả lời đúng → Sút thủng lưới +100đ và mở 1 trong 5 <b>Hộp Bí Ẩn</b>!</p>
             <p>• Săn <b>Khiên Bảo Vệ 🛡️</b> để chặn Thẻ Đỏ -50% tổng điểm!</p>
-            <p>• Bộ câu hỏi xoay vòng liên tục — sút càng nhanh, leo Top càng lẹ!</p>
+            <p>• Mỗi trận có {total} câu, từ I đến XX. Mỗi câu chỉ được sút một lần.</p>
           </div>
           <p className="text-xs text-slate-400">
             Hiện có <b className="text-white">{roomState.players.length}</b> cầu thủ trong sân
@@ -404,7 +401,7 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
   // ========================
   // 3. GAME FINISHED SCREEN
   // ========================
-  if (roomState.status === 'finished') {
+  if ((finalScore || completed) && !reviewingLast) {
     const top3 = roomState.players.slice(0, 3);
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
@@ -412,10 +409,10 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
           <div className="text-4xl">🏆</div>
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-amber-300">
-              Trận đấu kết thúc!
+              {completed ? `Đã hoàn thành ${total}/${total} câu!` : 'Trận đấu kết thúc!'}
             </p>
             <h2 className="mt-1 text-2xl font-black text-white">
-              {myRank ? `Bạn đạt Hạng #${myRank}` : 'Cảm ơn bạn đã tham gia!'}
+              {myRank ? `${finalScore ? 'Hạng chung cuộc' : 'Hạng hiện tại'} #${myRank}` : 'Cảm ơn bạn đã tham gia!'}
             </h2>
             {myPlayer && (
               <p className="mt-1 text-3xl font-black text-emerald-400">
@@ -430,7 +427,7 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
           </div>
 
           <div className="space-y-2 text-left">
-            <p className="text-xs font-bold uppercase text-slate-400 text-center">Top 3 Chung Cuộc</p>
+            <p className="text-xs font-bold uppercase text-slate-400 text-center">{finalScore ? 'Top 3 chung cuộc' : 'Top 3 hiện tại'}</p>
             {top3.map((p, i) => (
               <div
                 key={p.id}
@@ -447,16 +444,42 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
               </div>
             ))}
           </div>
-          <p className="text-xs text-slate-400">Chờ Host mở trận mới để chơi tiếp nhé!</p>
+          <p className="text-sm text-slate-400">
+            {finalScore ? 'Chờ chủ phòng mở trận mới để chơi tiếp.' : 'Đang chờ các cầu thủ khác hoàn thành. Bảng điểm vẫn cập nhật trực tiếp.'}
+          </p>
           {hostLink}
         </div>
       </div>
     );
   }
 
-  // ========================
-  // 4. ACTIVE PENALTY GAMEPLAY
-  // ========================
+  // A refresh between scoring and opening the box must not lose the reward.
+  if (!attempt && (myPlayer?.pendingAward || blindBoxResult)) {
+    const award = myPlayer?.pendingAward || blindBoxBaseAward;
+    return (
+      <BlindBoxModal
+        baseAward={award}
+        usedDoubleBuff={award === 200}
+        result={blindBoxResult}
+        picking={pickingBox}
+        onPickBox={index => {
+          setBlindBoxBaseAward(award);
+          handlePickBlindBox(index);
+        }}
+        lastQuestion={lastQuestion}
+        onContinue={clearFeedback}
+      />
+    );
+  }
+
+  const index = attempt?.index ?? myPlayer?.questionIndex;
+  if (index == null || !QUIZ_QUESTIONS[index]) {
+    return <p className="p-6 text-center">Đang đồng bộ lượt chơi…</p>;
+  }
+  const currentQuestion = QUIZ_QUESTIONS[index];
+  const options = Object.keys(currentQuestion.options) as OptionKey[];
+  const questionCount = attempt?.number ?? (myPlayer?.shots ?? 0) + 1;
+  const disabled = !connected || shotOutcome !== 'idle' || blindBoxOpen || roomState.status !== 'playing';
   return (
     <div className="min-h-screen bg-[#08111f] text-slate-100 flex flex-col">
       {/* Compact Sticky Top HUD */}
@@ -521,7 +544,7 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
         {/* Question Header Card */}
         <div className="rounded-2xl border border-sky-400/25 bg-[#0e1e36] px-4 py-3 sm:py-4 text-center shadow-lg">
           <p className="text-xs font-bold text-sky-400">
-            Câu hỏi {questionCount} • {currentQuestion.map}
+            Câu {questionLabels[questionCount - 1]} / {questionLabels[total - 1]}
           </p>
           <h2 className="mt-1 text-sm sm:text-lg font-extrabold text-white leading-snug">
             {currentQuestion.question}
@@ -530,15 +553,18 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
 
         {/* Interactive Penalty Pitch */}
         <PenaltyPitch
+          options={options}
+          correct={attempt?.correct ?? false}
+          started={attempt?.started ?? 0}
           selectedOption={selectedOption}
           outcome={shotOutcome}
-          disabled={shotOutcome !== 'idle' || blindBoxOpen}
+          disabled={disabled}
           onShoot={handleShoot}
         />
 
         {/* Answer Cards Grid (A, B, C) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          {(['A', 'B', 'C'] as OptionKey[]).map((key) => {
+          {options.map((key) => {
             const isSelected = selectedOption === key;
             const isCorrectKey = key === currentQuestion.answer;
 
@@ -558,7 +584,7 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
               <button
                 key={key}
                 type="button"
-                disabled={shotOutcome !== 'idle' || blindBoxOpen}
+                disabled={disabled}
                 onClick={() => handleShoot(key)}
                 className={`text-left px-3.5 py-3 rounded-xl border-2 transition-all active:scale-[0.98] flex items-start gap-2.5 ${cardStyle}`}
               >
@@ -587,10 +613,10 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
               </div>
             </div>
             <button
-              onClick={nextRandomQuestion}
+              onClick={clearFeedback}
               className="w-full sm:w-auto shrink-0 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-200 text-slate-950 font-black text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition"
             >
-              <span>Sút câu tiếp</span>
+              <span>{lastQuestion ? 'Xem kết quả' : 'Sút câu tiếp'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -605,7 +631,8 @@ export const PlayerPage: React.FC<{ showHostLink?: boolean }> = ({ showHostLink 
           result={blindBoxResult}
           picking={pickingBox}
           onPickBox={handlePickBlindBox}
-          onContinue={nextRandomQuestion}
+          lastQuestion={lastQuestion}
+          onContinue={clearFeedback}
         />
       )}
     </div>

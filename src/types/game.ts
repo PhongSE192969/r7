@@ -2,7 +2,6 @@ export type OptionKey = 'A' | 'B' | 'C';
 
 export interface QuizQuestion {
   id: number;
-  map: string;
   section: string;
   question: string;
   options: Record<OptionKey, string>;
@@ -20,6 +19,8 @@ export interface PlayerInfo {
   score: number;
   goals: number;
   shots: number;
+  questionIndex: number | null;
+  pendingAward: number;
   streak: number;
   maxStreak: number;
   hasShield: boolean;

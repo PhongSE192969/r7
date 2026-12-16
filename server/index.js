@@ -5,11 +5,22 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { Server } from 'socket.io';
 import { createNetwork, findWifi } from './wifi.js';
+import questionLabels from '../src/data/questionLabels.json' with { type: 'json' };
 import { generateFiveBlindBoxes, applyBlindBoxEffect } from './blindBoxes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3001);
+const QUESTION_LIMIT = questionLabels.length;
+
+function shuffledQuestions() {
+  const order = questionLabels.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
 
 const wifi = findWifi();
 const network = createNetwork(wifi, PORT);
@@ -28,6 +39,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'mln131-penalty-backend',
+    questionLimit: QUESTION_LIMIT,
     joinUrl: network.joinUrl,
     players: players.size,
     status: gameState.status,
@@ -106,6 +118,8 @@ function getSortedPlayers() {
       score: p.score,
       goals: p.goals,
       shots: p.shots,
+      questionIndex: p.order[p.shots] ?? null,
+      pendingAward: pendingBlindBoxes.get(p.id)?.baseAward ?? 0,
       streak: p.streak,
       maxStreak: p.maxStreak,
       hasShield: p.hasShield,
@@ -116,7 +130,20 @@ function getSortedPlayers() {
     }));
 }
 
+function finishMatch() {
+  gameState.status = 'finished';
+  pendingBlindBoxes.clear();
+  stopTimer();
+}
+
 function broadcastState() {
+  if (gameState.status === 'playing') {
+    const online = [...players.values()].filter(p => p.connected);
+    // A correct final answer still earns a box before scores are final.
+    if (online.length && online.every(p => p.shots >= QUESTION_LIMIT && !pendingBlindBoxes.has(p.id))) {
+      finishMatch();
+    }
+  }
   io.emit('room:state', {
     status: gameState.status,
     durationSeconds: gameState.durationSeconds,
@@ -143,9 +170,7 @@ function startTimer() {
     if (gameState.status !== 'playing') return;
     gameState.remainingSeconds = Math.max(0, gameState.remainingSeconds - 1);
     if (gameState.remainingSeconds <= 0) {
-      gameState.status = 'finished';
-      pendingBlindBoxes.clear();
-      stopTimer();
+      finishMatch();
     }
     broadcastState();
   }, 1000);
@@ -184,6 +209,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('host:start', ({ durationSeconds } = {}) => {
+    if (gameState.status !== 'lobby') return;
     if (typeof durationSeconds === 'number' && durationSeconds >= 0) {
       gameState.durationSeconds = durationSeconds;
     }
@@ -195,6 +221,7 @@ io.on('connection', (socket) => {
     pendingBlindBoxes.clear();
 
     for (const p of players.values()) {
+      p.order = shuffledQuestions();
       p.score = 0;
       p.goals = 0;
       p.shots = 0;
@@ -228,9 +255,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('host:finish', () => {
-    gameState.status = 'finished';
-    pendingBlindBoxes.clear();
-    stopTimer();
+    finishMatch();
     broadcastState();
   });
 
@@ -298,6 +323,7 @@ io.on('connection', (socket) => {
         avatar: avatar || '⚽',
         jerseyColor: jerseyColor || '#10b981',
         score: 0,
+        order: shuffledQuestions(),
         goals: 0,
         shots: 0,
         streak: 0,
@@ -323,7 +349,7 @@ io.on('connection', (socket) => {
   });
 
   // Player submits a penalty kick
-  socket.on('player:answer', ({ playerId, correct }, callback) => {
+  socket.on('player:answer', ({ questionIndex, correct }, callback) => {
     if (gameState.status !== 'playing') {
       callback?.({ ok: false, error: 'Trận đấu chưa bắt đầu hoặc đã kết thúc.' });
       return;
@@ -336,6 +362,14 @@ io.on('connection', (socket) => {
       return;
     }
 
+    if (player.shots >= QUESTION_LIMIT) {
+      callback?.({ ok: false, error: 'Bạn đã hoàn thành bộ câu hỏi.' });
+      return;
+    }
+    if (pendingBlindBoxes.has(id) || questionIndex !== player.order[player.shots]) {
+      callback?.({ ok: false, error: 'Lượt sút không hợp lệ.' });
+      return;
+    }
     player.shots += 1;
     gameState.totalShots += 1;
 
