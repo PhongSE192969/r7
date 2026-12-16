@@ -13,6 +13,10 @@ Máy tính chạy cả giao diện, máy chủ Socket.IO và bảng xếp hạng
 
 Chỉ địa chỉ loopback trên máy chủ mới có quyền điều khiển trận đấu. Khi mở trang chủ phòng từ địa chỉ Wi-Fi, trình duyệt sẽ chuyển sang trang người chơi.
 
+## Mở từ Vercel
+
+Trang Vercel là lối vào phòng Wi-Fi. Trên laptop đã chạy game, bấm **Mở phòng trên máy này**. Điện thoại cùng Wi-Fi có thể quét mã QR trên màn hình chủ phòng hoặc nhập địa chỉ IP dưới mã vào ô **Người chơi** trên trang Vercel. Trình duyệt chuyển sang địa chỉ nội bộ của laptop để chơi. Tên, điểm và trạng thái trận đấu được xử lý trên laptop.
+
 ## Nếu điện thoại không vào được
 
 - Dùng Wi-Fi thường. Mạng khách có thể chặn kết nối giữa các thiết bị. Không dùng 4G/5G để mở liên kết nội bộ.
