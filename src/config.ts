@@ -13,7 +13,8 @@ export const DEFAULT_BACKEND_URL =
   (import.meta.env.VITE_BACKEND_URL as string | undefined)?.trim() || '';
 
 export const DEFAULT_VERCEL_URL =
-  (import.meta.env.VITE_VERCEL_URL as string | undefined)?.trim() || '';
+  (import.meta.env.VITE_VERCEL_URL as string | undefined)?.trim() ||
+  'https://mln131-ruby.vercel.app';
 
 const STORAGE_KEY = 'mln131_backend_url';
 

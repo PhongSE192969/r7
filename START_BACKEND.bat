@@ -5,10 +5,10 @@ cd /d "%~dp0"
 
 REM =====================================================================
 REM [TUY CHON] HAN CHET LINK VERCEL CUA BAN VAO DAY!
-REM Vi du: set VERCEL_URL=https://mln131.vercel.app
+REM Vi du: set VERCEL_URL=https://mln131-ruby.vercel.app
 REM Neu de trong, script se mo truc tiep link HTTPS cua server nay (da co san Frontend!)
 REM =====================================================================
-set VERCEL_URL=
+set VERCEL_URL=https://mln131-ruby.vercel.app
 
 echo.
 echo ==========================================================
