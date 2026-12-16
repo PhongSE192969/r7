@@ -39,8 +39,16 @@ async function main() {
   // 2. Open Localtunnel HTTPS (port 443 — works on VN/campus .edu.vn Wi-Fi & 4G!)
   try {
     console.log('🌐 Đang mở đường hầm HTTPS công khai (localtunnel — hỗ trợ 4G & Wi-Fi trường)...');
-    const tunnel = await localtunnel({ port: PORT });
+    const tunnel = await localtunnel({ port: PORT, local_host: '127.0.0.1' });
     const publicBackendUrl = tunnel.url.replace(/\/+$/, '');
+
+    // Keep tunnel alive with lightweight periodic health ping every 20s
+    const keepAlive = setInterval(() => {
+      fetch(`${publicBackendUrl}/api/health`, {
+        headers: { 'bypass-tunnel-reminder': 'true' },
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => {});
+    }, 20000);
 
     // Verify /api/health through the public tunnel
     let ok = false;
@@ -80,6 +88,7 @@ async function main() {
     });
 
     process.on('SIGINT', () => {
+      clearInterval(keepAlive);
       tunnel.close();
       backend.kill();
       process.exit(0);

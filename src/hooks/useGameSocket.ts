@@ -44,17 +44,25 @@ export function useGameSocket(customServerUrl?: string) {
 
     socketRef.current = socket;
 
+    let disconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
     socket.on('connect', () => {
+      if (disconnectTimer) {
+        clearTimeout(disconnectTimer);
+        disconnectTimer = null;
+      }
       setConnected(true);
       setConnectionError(null);
     });
 
     socket.on('disconnect', () => {
-      setConnected(false);
+      // Wait 3.5s before showing disconnected banner to hide brief tunnel blips
+      disconnectTimer = setTimeout(() => {
+        setConnected(false);
+      }, 3500);
     });
 
     socket.on('connect_error', (err) => {
-      setConnected(false);
       setConnectionError(err.message || 'Không thể kết nối máy chủ game');
     });
 
@@ -63,6 +71,7 @@ export function useGameSocket(customServerUrl?: string) {
     });
 
     return () => {
+      if (disconnectTimer) clearTimeout(disconnectTimer);
       socket.disconnect();
       socketRef.current = null;
     };
