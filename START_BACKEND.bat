@@ -33,7 +33,8 @@ if not exist "dist" (
     call npm run build
 )
 
-echo [3/3] Dang chay Backend + mo Tunnel HTTPS cho 30+ nguoi choi...
+echo [3/3] Dang don cong 3001 (neu con ban cu) va chay Backend + Tunnel HTTPS...
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":3001 " ^| findstr "LISTENING"') do taskkill /F /PID %%a >nul 2>nul
 node scripts/launch-backend.mjs
 
 pause
