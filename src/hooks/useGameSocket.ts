@@ -1,0 +1,76 @@
+import { useEffect, useRef, useState } from 'react';
+import { io, Socket } from 'socket.io-client';
+import { resolveBackendUrl } from '../config';
+import { RoomStatePayload } from '../types/game';
+
+const INITIAL_STATE: RoomStatePayload = {
+  status: 'lobby',
+  durationSeconds: 300,
+  remainingSeconds: 300,
+  totalGoals: 0,
+  totalShots: 0,
+  players: [],
+  events: [],
+};
+
+export function useGameSocket(customServerUrl?: string) {
+  const [backendUrl, setBackendUrl] = useState<string>(
+    () => customServerUrl || resolveBackendUrl()
+  );
+  const [connected, setConnected] = useState(false);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [roomState, setRoomState] = useState<RoomStatePayload>(INITIAL_STATE);
+  const socketRef = useRef<Socket | null>(null);
+
+  useEffect(() => {
+    if (customServerUrl && customServerUrl !== backendUrl) {
+      setBackendUrl(customServerUrl);
+    }
+  }, [customServerUrl, backendUrl]);
+
+  useEffect(() => {
+    if (!backendUrl) return;
+
+    const socket = io(backendUrl, {
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      timeout: 8000,
+    });
+
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      setConnected(true);
+      setConnectionError(null);
+    });
+
+    socket.on('disconnect', () => {
+      setConnected(false);
+    });
+
+    socket.on('connect_error', (err) => {
+      setConnected(false);
+      setConnectionError(err.message || 'Không thể kết nối máy chủ game');
+    });
+
+    socket.on('room:state', (payload: RoomStatePayload) => {
+      setRoomState(payload);
+    });
+
+    return () => {
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [backendUrl]);
+
+  return {
+    socket: socketRef.current,
+    backendUrl,
+    setBackendUrl,
+    connected,
+    connectionError,
+    roomState,
+  };
+}
